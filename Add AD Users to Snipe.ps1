@@ -13,8 +13,11 @@ $snipeUsers = Get-SnipeitUser -all # Gets all Snipe users
 $adFields = @('GivenName','Surname','UserPrincipalName','Title','City','EmailAddress')
 $dc = "YourServer.Your.Domain.com" # Replace with: FQDN of your domain controller
 $ous = @('Your', 'OUs') # Replace with: array of OU's want to search.
+$newUserList = [System.Collections.Generic.List[string]]::new()
+$timeStamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+$newUserList.Add($timeStamp)
 
-# Build AD user list. May need to nest another foreach loop depending on your OU structure
+# Build AD user list. May need to nest another foreach loop depending on your AD structure
 Write-Output "Getting list of AD users..."
 $adUsers = foreach ($ou in $ous) {
     $ouInstance = "OU=$ou,OU=?,OU=?,OU=?,DC=your,DC=domain,DC=com" # Replace with: Your OU structure ("?")
@@ -62,6 +65,15 @@ foreach ($adUser in $adUsers){
         }
 
         # Create new Snipe user
-        New-SnipeitUser @params
+        try {
+            $newUserList.Add($adUser.UserPrincipalName)
+            New-SnipeitUser @params
+        }
+        catch {
+            Write-Warning $_.Ecxeption.Message
+        }
     }
 }
+
+# Log new users created
+$newUserList | Out-File -FilePath C:\temp\NewSnipeUserLog.txt -Append
